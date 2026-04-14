@@ -40,64 +40,91 @@ sales_forecasting_ml/
 └── README.md
 ```
 
-
 ## Installation
 
 Clone the repository:
 
-git clone https://github.com/filkin1912/sales-forecasting-ml.git <br>
+```bash
+git clone https://github.com/filkin1912/sales-forecasting-ml.git
 cd sales-forecasting-ml
+```
 
 Create a virtual environment (optional but recommended):
 
+```bash
 python -m venv .venv
-source .venv/bin/activate   # Linux/Mac
-.venv\Scripts\activate      # Windows
+```
+
+Activate it:
+
+**Linux/Mac:**
+```bash
+source .venv/bin/activate
+```
+
+**Windows:**
+```bash
+.venv\Scripts\activate
+```
 
 Install dependencies:
 
-**pip install -r requirements.**
+```bash
+pip install -r requirements.txt
+```
 
 ## Training the Model
 
-Make sure your dataset is inside data/sales.csv.
+Make sure your dataset is inside `data/sales.csv`.
 
-Then run:
+Run training:
 
-**python -m src.train**
+```bash
+python -m src.train
+```
 
 This will:
-- load the CSV
-- normalize the features
-- train the neural network
-- save the model to models/sales_model.pth
-- save normalization stats to models/mean_std.pth
+- load the CSV  
+- normalize the features  
+- train the neural network  
+- save the model to `models/sales_model.pth`  
+- save normalization stats to `models/mean_std.pth`  
 
 ## Making Predictions
 
-To run a prediction using the trained model:
+Run a prediction:
 
-**python -m src.predict**
+```bash
+python -m src.predict
+```
 
-You will see output like:
+Example output:
 
-Predicted sales: ***
+```text
+Predicted sales: 334.49
+```
 
-You can modify the input values inside predict.py.
+You can modify the input values inside `src/predict.py`.
 
 ## Running the API
 
 Start the FastAPI server:
 
-**uvicorn api.api:app --reload**
+```bash
+uvicorn api.api:app --reload
+```
 
 Open the interactive API docs:
 
+```
 http://localhost:8000/docs
+```
 
-You can now send requests like:
+Example request:
 
+```
 POST /predict?visitors=40&temperature=20&weekday=3
+```
 
 ## Future Improvements
 
@@ -108,7 +135,3 @@ POST /predict?visitors=40&temperature=20&weekday=3
 - Deploy with Docker
 - Build a simple web UI
 - Add logging and monitoring
-
-## License
-
-This project is open‑source and free to use for learning or development.

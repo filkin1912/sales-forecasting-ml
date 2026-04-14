@@ -1,0 +1,61 @@
+<!--<!DOCTYPE html>-->
+<!--<html lang="en">-->
+<!--<head>-->
+<!--    <meta charset="UTF-8">-->
+<!--    <title>Sales Forecasting - Upload CSV</title>-->
+<!--</head>-->
+<!--<body>-->
+<!--    <h2>Upload CSV for Prediction</h2>-->
+
+<!--    <form action="/upload-csv" method="post" enctype="multipart/form-data">-->
+<!--        <input type="file" name="file" accept=".csv" required>-->
+<!--        <br><br>-->
+<!--        <button type="submit">Upload & Predict</button>-->
+<!--    </form>-->
+
+<!--    {% if predictions %}-->
+<!--        <h3>Predictions:</h3>-->
+<!--        <ul>-->
+<!--            {% for p in predictions %}-->
+<!--                <li>{{ p }}</li>-->
+<!--            {% endfor %}-->
+<!--        </ul>-->
+<!--    {% endif %}-->
+<!--</body>-->
+<!--</html>-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sales Forecasting - Upload CSV</title>
+</head>
+<body>
+
+    <h2>Upload CSV for Prediction</h2>
+
+    <form action="/upload-csv" method="post" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".csv" required>
+        <br><br>
+        <button type="submit">Upload & Predict</button>
+    </form>
+
+    {% if predictions %}
+        <h3>Predicted Next‑Day Sales (units)</h3>
+
+        <table border="1" cellpadding="6" cellspacing="0">
+            <tr>
+                <th>Row</th>
+                <th>Forecasted Sales</th>
+            </tr>
+
+            {% for p in predictions %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+</body>
+</html>
