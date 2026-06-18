@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pythonTEST.py — LSTM Price Forecast Workflow</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #94a3b8;
+      --accent: #ee4c2c;
+      --accent-dim: #ee4c2c33;
+      --accent2: #3b82f6;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+      --code-bg: #0d1117;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .wrap { max-width: 960px; margin: 0 auto; }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    header .subtitle { color: var(--muted); font-size: 1rem; }
+
+    header .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.torch { background: var(--accent-dim); color: #fca88a; border-color: #ee4c2c55; }
+
+    nav.toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    nav.toc h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    nav.toc ol {
+      margin: 0;
+      padding-left: 1.25rem;
+      columns: 2;
+      column-gap: 2rem;
+    }
+
+    nav.toc li { margin-bottom: 0.35rem; font-size: 0.9rem; }
+    nav.toc a { color: var(--accent2); text-decoration: none; }
+    nav.toc a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.25rem;
+      scroll-margin-top: 1rem;
+    }
+
+    section h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    section h2 .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.6rem;
+      height: 1.6rem;
+      font-size: 0.8rem;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 1.1rem 0 0.6rem;
+      color: #cbd5e1;
+    }
+
+    p { margin-bottom: 0.75rem; }
+    p.muted { color: var(--muted); font-size: 0.9rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin: 0.75rem 0 1rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    code {
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 0.82em;
+      background: var(--code-bg);
+      padding: 0.12em 0.4em;
+      border-radius: 4px;
+      color: #fca88a;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      margin: 0.75rem 0 1rem;
+      color: #c9d1d9;
+    }
+
+    .formula {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin: 1rem 0;
+      text-align: center;
+      font-size: 1.05rem;
+      color: #fbbf24;
+      font-family: "Cambria Math", Georgia, serif;
+    }
+
+    ul, ol { margin: 0.5rem 0 1rem 1.25rem; }
+    li { margin-bottom: 0.35rem; }
+
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-dim);
+      padding: 0.85rem 1rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+
+    .callout.green { border-left-color: var(--green); background: #22c55e18; }
+    .callout.warn { border-left-color: var(--amber); background: #f59e0b18; }
+    .callout.blue { border-left-color: var(--accent2); background: #2563eb22; }
+    .callout.purple { border-left-color: var(--purple); background: #7c3aed22; }
+
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+
+    .shape-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      text-align: center;
+    }
+
+    .shape-card .label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .shape-card .shape {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.95rem;
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .shape-card .desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.35rem;
+    }
+
+    .mermaid {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+
+    /* Override Mermaid default light-blue (#d8e5ff) node/subgraph backgrounds */
+    .mermaid svg .cluster rect {
+      fill: #7b869c !important;
+      stroke: #2d3a4f !important;
+    }
+
+    .mermaid svg [fill="#d8e5ff"],
+    .mermaid svg [fill="#D8E5FF"],
+    .mermaid svg [fill="rgb(216, 229, 255)"],
+    .mermaid svg [style*="fill:#d8e5ff"],
+    .mermaid svg [style*="fill:#D8E5FF"],
+    .mermaid svg [style*="fill: rgb(216, 229, 255)"] {
+      fill: #7b869c !important;
+    }
+
+    .line-ref {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface2);
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      margin-left: 0.35rem;
+      vertical-align: middle;
+    }
+
+    .pipeline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin: 1rem 0;
+      font-size: 0.82rem;
+    }
+
+    .pipeline .step {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.65rem;
+      white-space: nowrap;
+    }
+
+    .pipeline .arrow { color: var(--muted); }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 640px) {
+      nav.toc ol { columns: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <header>
+      <h1>pythonTEST.py — Workflow Guide</h1>
+      <p class="subtitle">Structured walkthrough of the LSTM close-price forecast pipeline: data → normalization → sequences → model → training → day 121 prediction.</p>
+      <div class="badge-row">
+        <span class="badge torch">PyTorch LSTM</span>
+        <span class="badge">120 days → 110 sequences</span>
+        <span class="badge">15 features</span>
+        <span class="badge">sequence_length = 10</span>
+      </div>
+    </header>
+
+    <nav class="toc">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#overview">Pipeline overview</a></li>
+        <li><a href="#step1">Generate CSV</a></li>
+        <li><a href="#step2">Load &amp; tensor</a></li>
+        <li><a href="#step3">Min-max normalization</a></li>
+        <li><a href="#step4">Target (close price)</a></li>
+        <li><a href="#step5">Sliding-window sequences</a></li>
+        <li><a href="#step6">LSTM model</a></li>
+        <li><a href="#step7">Training loop</a></li>
+        <li><a href="#step8">Day 121 prediction</a></li>
+        <li><a href="#glossary">Glossary</a></li>
+      </ol>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section id="overview">
+      <h2>Pipeline overview</h2>
+      <p>Every step in <code>pythonTEST.py</code> transforms data one stage further until the model outputs a real close price for day 121.</p>
+
+      <div class="pipeline">
+        <span class="step">CSV (120 rows)</span>
+        <span class="arrow">→</span>
+        <span class="step">X_all (120×15)</span>
+        <span class="arrow">→</span>
+        <span class="step">X_norm (120×15)</span>
+        <span class="arrow">→</span>
+        <span class="step">X_seq (110×10×15)</span>
+        <span class="arrow">→</span>
+        <span class="step">LSTM + fc</span>
+        <span class="arrow">→</span>
+        <span class="step">pred_real</span>
+      </div>
+
+      <div class="mermaid">
+flowchart LR
+  A["data_120_days.csv<br/>(120 days, 16 cols)"] --> B["X_all tensor<br/>(120, 15)"]
+  B --> C["X_norm<br/>values 0–1"]
+  C --> D["X_seq / y_seq<br/>(110, 10, 15) / (110,)"]
+  D --> E["PriceLSTM<br/>train 200 epochs"]
+  E --> F["Day 121<br/>denormalized price"]
+
+  style A fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style B fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style C fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style D fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style E fill:#ee4c2c33,stroke:#ee4c2c,color:#fca88a
+  style F fill:#22c55e33,stroke:#22c55e,color:#86efac
+      </div>
+
+      <h3>Tensor shapes at a glance</h3>
+      <div class="shape-grid">
+        <div class="shape-card">
+          <div class="label">X_all / X_norm</div>
+          <div class="shape">(120, 15)</div>
+          <div class="desc">120 days × 15 numeric features</div>
+        </div>
+        <div class="shape-card">
+          <div class="label">y_all</div>
+          <div class="shape">(120,)</div>
+          <div class="desc">normalized close per day</div>
+        </div>
+        <div class="shape-card">
+          <div class="label">X_seq</div>
+          <div class="shape">(110, 10, 15)</div>
+          <div class="desc">110 windows × 10 days × 15 features</div>
+        </div>
+        <div class="shape-card">
+          <div class="label">y_seq</div>
+          <div class="shape">(110,)</div>
+          <div class="desc">one target close per window</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 1 -->
+    <section id="step1">
+      <h2><span class="num">1</span> Generate 120-day CSV <span class="line-ref">lines 17–71</span></h2>
+      <p>This block is <strong>commented out</strong> in the script. It creates synthetic daily market data with 16 columns: <code>date</code> + 15 features in <code>FEATURE_COLUMNS</code>.</p>
+
+      <table>
+        <thead>
+          <tr><th>Column group</th><th>Examples</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>OHLCV</td><td>open, high, low, close, volume</td><td>Price &amp; trading data</td></tr>
+          <tr><td>Technical</td><td>rsi, macd, custom_signal</td><td>Indicators</td></tr>
+          <tr><td>News / social</td><td>news_sent, news_count, social_sent, social_vol</td><td>Sentiment</td></tr>
+          <tr><td>Macro</td><td>inflation, interest, gdp</td><td>Economic context</td></tr>
+        </tbody>
+      </table>
+
+      <p>Output file: <code>data_120_days.csv</code> — 120 rows, one row per calendar day starting 2024-01-01.</p>
+
+      <div class="callout blue">
+        <strong>Why commented?</strong> The CSV already exists. Uncomment this section only when you need to regenerate fresh random data (<code>np.random.seed(42)</code> for reproducibility).
+      </div>
+    </section>
+
+    <!-- STEP 2 -->
+    <section id="step2">
+      <h2><span class="num">2</span> Load CSV → X_all <span class="line-ref">lines 73–79</span></h2>
+      <p>Read the CSV into pandas, strip column whitespace, then build a PyTorch tensor from <strong>numeric features only</strong>.</p>
+
+<pre>df = pd.read_csv("data_120_days.csv", skipinitialspace=True)
+df.columns = df.columns.str.strip()
+X_all = torch.tensor(df[FEATURE_COLUMNS].values, dtype=torch.float32)</pre>
+
+      <div class="callout warn">
+        <strong><code>date</code> is excluded here.</strong> It stays in <code>df</code> as metadata but is not part of <code>X_all</code>. Dates are strings — not valid ML inputs without special encoding.
+      </div>
+
+      <p>Each row = one day. Each row is a <strong>vector</strong> of 15 numbers. Shape: <code>(120, 15)</code>.</p>
+    </section>
+
+    <!-- STEP 3 -->
+    <section id="step3">
+      <h2><span class="num">3</span> Min-max normalization <span class="line-ref">lines 81–123</span></h2>
+      <p>Scale each feature column independently to the range 0–1. LSTM trains more reliably when all features share a similar scale.</p>
+
+      <div class="formula">X_norm = (X_all − X_min) / (X_max − X_min + 1e−8)</div>
+
+      <ul>
+        <li><code>X_min</code> / <code>X_max</code> — one value <strong>per column</strong> (<code>min(dim=0)</code>, <code>max(dim=0)</code>)</li>
+        <li><code>1e-8</code> — avoids division by zero when a column is constant</li>
+        <li>Row and column positions <strong>never move</strong> — only numeric values change</li>
+        <li>Smallest value in each column → <strong>0</strong>; largest → <strong>1</strong></li>
+      </ul>
+
+      <h3>Export: why convert back to pandas?</h3>
+<pre>norm_df = pd.DataFrame(X_norm.numpy(), columns=FEATURE_COLUMNS)
+norm_df.insert(0, "date", df["date"].values)
+export_table_csv("X_norm_datafile.csv", norm_df)</pre>
+
+      <div class="mermaid">
+flowchart TD
+  T["X_norm tensor<br/>(120, 15) — no date"] --> DF["norm_df DataFrame<br/>+ date re-inserted at col 0"]
+  DF --> CSV["X_norm_datafile.csv<br/>human-readable export"]
+
+  style T fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style DF fill:#2563eb22,stroke:#3b82f6,color:#93c5fd
+  style CSV fill:#22c55e22,stroke:#22c55e,color:#86efac
+      </div>
+
+      <div class="callout green">
+        <strong>Key insight:</strong> <code>date</code> was never normalized. It is copied back from <code>df</code> only for the CSV export. The model never sees dates — only <code>X_norm</code>.
+      </div>
+    </section>
+
+    <!-- STEP 4 -->
+    <section id="step4">
+      <h2><span class="num">4</span> Target — normalized close price <span class="line-ref">lines 125–129</span></h2>
+
+<pre>CLOSE_INDEX = 3   # index of "close" in FEATURE_COLUMNS
+y_all = X_norm[:, CLOSE_INDEX]</pre>
+
+      <table>
+        <thead>
+          <tr><th>Name</th><th>What it is</th><th>Shape</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>CLOSE_INDEX</code></td><td>Constant / config — which column is close (0=open, 1=high, 2=low, <strong>3=close</strong>)</td><td>scalar (3)</td></tr>
+          <tr><td><code>y_all</code></td><td>Target / label — normalized close price, one value per day</td><td>(120,)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout purple">
+        <strong>Not a model parameter.</strong> <code>CLOSE_INDEX</code> is a fixed config value. Learnable <strong>parameters</strong> (weights) are created later when <code>model = PriceLSTM(...)</code> is instantiated.
+      </div>
+    </section>
+
+    <!-- STEP 5 -->
+    <section id="step5">
+      <h2><span class="num">5</span> Sliding-window sequences <span class="line-ref">lines 131–147</span></h2>
+      <p>LSTM needs sequences, not single rows. A sliding window of 10 days predicts the close on day 11 of each window.</p>
+
+      <div class="mermaid">
+flowchart LR
+  subgraph window ["One sequence (i=0)"]
+    D1["Day 1"] --> D2["Day 2"] --> D3["..."] --> D10["Day 10"]
+  end
+  D10 --> Y["Target: Day 11 close"]
+
+  style window fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style D1 fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style D2 fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style D3 fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style D10 fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style Y fill:#22c55e33,stroke:#22c55e,color:#86efac
+      </div>
+
+<pre>sequence_length = 10
+
+def create_sequences(X, y, seq_len):
+    for i in range(len(X) - seq_len):
+        X_seq.append(X[i : i+seq_len])   # 10 days of features
+        y_seq.append(y[i + seq_len])     # close on the next day
+
+X_seq, y_seq = create_sequences(X_norm, y_all, sequence_length)</pre>
+
+      <table>
+        <thead>
+          <tr><th>Variable</th><th>Shape</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>X_seq</code></td><td>(110, 10, 15)</td><td>110 sequences; each = 10 days × 15 features</td></tr>
+          <tr><td><code>y_seq</code></td><td>(110,)</td><td>One normalized close per sequence — <strong>not</strong> (110, 10, 15)</td></tr>
+        </tbody>
+      </table>
+
+      <p><strong>Why 110?</strong> <code>120 − 10 = 110</code> possible windows. The first window uses days 1–10 to predict day 11; the last uses days 111–120 to predict day 121 (during training).</p>
+
+      <div class="callout blue">
+        <strong>Debugging tip:</strong> F10 on line 143 skips the function body. Use <strong>F11 (Step Into)</strong> or set a breakpoint inside <code>create_sequences</code> to walk lines 137–141.
+      </div>
+    </section>
+
+    <!-- STEP 6 -->
+    <section id="step6">
+      <h2><span class="num">6</span> LSTM model — PriceLSTM <span class="line-ref">lines 149–177</span></h2>
+
+      <div class="mermaid">
+flowchart LR
+  IN["Input<br/>(batch, 10, 15)"] --> LSTM["self.lstm<br/>reads 10 days<br/>hidden_size=32"]
+  LSTM --> LAST["Last day output<br/>32 numbers"]
+  LAST --> FC["self.fc<br/>Linear(32→1)"]
+  FC --> OUT["Predicted close<br/>1 number"]
+
+  style IN fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style LSTM fill:#ee4c2c33,stroke:#ee4c2c,color:#fca88a
+  style LAST fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style FC fill:#2563eb22,stroke:#3b82f6,color:#93c5fd
+  style OUT fill:#22c55e33,stroke:#22c55e,color:#86efac
+      </div>
+
+      <h3>Two layers — why both?</h3>
+      <table>
+        <thead>
+          <tr><th>Layer</th><th>Role</th><th>Analogy</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>self.lstm</code></td>
+            <td>Reads 10 days sequentially; builds a 32-number summary with memory</td>
+            <td>Understands the pattern over time</td>
+          </tr>
+          <tr>
+            <td><code>self.fc</code></td>
+            <td>Linear layer: 32 → 1</td>
+            <td>Final decision: "the price is X"</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Key settings</h3>
+      <table>
+        <thead>
+          <tr><th>Setting</th><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>input_size</code></td><td>15</td><td>Features per day (from <code>FEATURE_COLUMNS</code>)</td></tr>
+          <tr><td><code>hidden_size</code></td><td>32 (default)</td><td>32 summary numbers in LSTM memory — <strong>not</strong> 32 bytes</td></tr>
+          <tr><td><code>batch_first=True</code></td><td>—</td><td>Input shape <code>(sequences, days, features)</code> = <code>(110, 10, 15)</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3><code>forward(self, x)</code> — what runs on every prediction</h3>
+<pre>def forward(self, x):
+    out, _ = self.lstm(x)    # 1) process 10-day sequence
+    out = out[:, -1, :]      # 2) keep last day's 32-number state
+    return self.fc(out)      # 3) output one predicted price</pre>
+
+      <p>Calling <code>model(X_seq)</code> automatically invokes <code>forward</code>. You never call <code>forward</code> directly.</p>
+
+      <div class="callout warn">
+        <strong>hidden_size vs 110 sequences:</strong> These count different things. 110 = training examples. 32 = memory richness <em>per</em> example. With only 110 sequences, try <code>hidden_size</code> of 8–32; larger values often overfit.
+      </div>
+
+      <h3>Loss &amp; optimizer</h3>
+      <ul>
+        <li><code>criterion = nn.MSELoss()</code> — mean squared error between prediction and target</li>
+        <li><code>optimizer = torch.optim.Adam(..., lr=0.01)</code> — updates weights using gradients from the loss</li>
+      </ul>
+    </section>
+
+    <!-- STEP 7 -->
+    <section id="step7">
+      <h2><span class="num">7</span> Training loop <span class="line-ref">lines 179–195</span></h2>
+
+      <div class="mermaid">
+flowchart TD
+  A["optimizer.zero_grad()<br/>clear old gradients"] --> B["preds = model(X_seq)<br/>forward pass on all 110 sequences"]
+  B --> C["loss = MSE(preds, y_seq)<br/>how wrong are we?"]
+  C --> D["loss.backward()<br/>compute gradients"]
+  D --> E["optimizer.step()<br/>update weights"]
+  E --> A
+
+  style A fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style B fill:#ee4c2c33,stroke:#ee4c2c,color:#fca88a
+  style C fill:#f59e0b22,stroke:#f59e0b,color:#fcd34d
+  style D fill:#2563eb22,stroke:#3b82f6,color:#93c5fd
+  style E fill:#22c55e22,stroke:#22c55e,color:#86efac
+      </div>
+
+      <h3>epochs = 200 — not related to 110</h3>
+      <table>
+        <thead>
+          <tr><th>Concept</th><th>Value</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Sequences</td><td>110</td><td>Dataset size — how many examples</td></tr>
+          <tr><td>Epochs</td><td>200</td><td>How many times the model re-reads all 110 examples</td></tr>
+          <tr><td>Total passes</td><td>200 × 110</td><td>Each sequence is used 200 times during training</td></tr>
+        </tbody>
+      </table>
+
+      <p>200 is a chosen hyperparameter, not derived from 110. Watch loss; stop when it stops improving, or try fewer epochs (50–100) on small data.</p>
+
+      <pre>for epoch in range(200):
+    optimizer.zero_grad()
+    preds = model(X_seq).squeeze()   # (110,) predictions
+    loss = criterion(preds, y_seq)
+    loss.backward()
+    optimizer.step()</pre>
+    </section>
+
+    <!-- STEP 8 -->
+    <section id="step8">
+      <h2><span class="num">8</span> Predict day 121 <span class="line-ref">lines 197–213</span></h2>
+      <p>After training, feed the <strong>last 10 days</strong> of normalized data to predict the next close (day 121).</p>
+
+<pre>X_last = X_norm[-10:].unsqueeze(0)   # shape (1, 10, 15)
+
+model.eval()
+with torch.no_grad():
+    pred_norm = model(X_last).item()  # one normalized number
+
+# Denormalize back to real price
+pred_real = pred_norm * (close_max - close_min) + close_min</pre>
+
+      <div class="mermaid">
+flowchart LR
+  A["Last 10 days<br/>X_norm[-10:]"] --> B["Model<br/>eval mode"]
+  B --> C["pred_norm<br/>0–1 scale"]
+  C --> D["pred_real<br/>actual price"]
+
+  style A fill:#7b869c,stroke:#2d3a4f,color:#e7ecf3
+  style B fill:#ee4c2c33,stroke:#ee4c2c,color:#fca88a
+  style C fill:#f59e0b22,stroke:#f59e0b,color:#fcd34d
+  style D fill:#22c55e33,stroke:#22c55e,color:#86efac
+      </div>
+
+      <ul>
+        <li><code>model.eval()</code> — inference mode (no dropout)</li>
+        <li><code>torch.no_grad()</code> — skip gradient tracking (faster)</li>
+        <li><code>.unsqueeze(0)</code> — add batch dimension: <code>(10, 15)</code> → <code>(1, 10, 15)</code></li>
+        <li>Denormalization reverses min-max using <code>close_min</code> / <code>close_max</code> from step 3</li>
+      </ul>
+    </section>
+
+    <!-- GLOSSARY -->
+    <section id="glossary">
+      <h2>Glossary</h2>
+      <table>
+        <thead>
+          <tr><th>Term</th><th>What it means in this script</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Feature</td><td>One numeric column (e.g. rsi, volume) — 15 total per day</td></tr>
+          <tr><td>Constant / config</td><td>Fixed value like <code>CLOSE_INDEX = 3</code> — not learned</td></tr>
+          <tr><td>Target / label</td><td>What the model learns to predict — normalized close in <code>y_all</code> / <code>y_seq</code></td></tr>
+          <tr><td>Parameter</td><td>Learnable weight inside LSTM or <code>fc</code> — updated during training</td></tr>
+          <tr><td>Sequence</td><td>Sliding window of 10 consecutive days</td></tr>
+          <tr><td>Epoch</td><td>One full pass over all 110 training sequences</td></tr>
+          <tr><td>hidden_size</td><td>Width of LSTM internal memory (32 numbers per time step)</td></tr>
+          <tr><td>batch_first</td><td>Tensor layout: (batch, time, features) instead of (time, batch, features)</td></tr>
+          <tr><td>forward</td><td>Method that defines how input flows through lstm → fc → output</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Generated from <code>Pytorch_Sales/pythonTEST.py</code> · Open in any browser · Mermaid diagrams render on load
+    </footer>
+
+  </div>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: "dark",
+      themeVariables: {
+        primaryColor: "#7b869c",
+        primaryTextColor: "#e7ecf3",
+        primaryBorderColor: "#2d3a4f",
+        secondaryColor: "#7b869c",
+        tertiaryColor: "#5a6478",
+        mainBkg: "#1a2332",
+        secondBkg: "#7b869c",
+        lineColor: "#64748b",
+        textColor: "#e7ecf3",
+        clusterBkg: "#7b869c",
+        clusterBorder: "#2d3a4f",
+        noteBkgColor: "#7b869c",
+        noteTextColor: "#e7ecf3",
+        actorBkg: "#7b869c",
+        labelBoxBkgColor: "#7b869c",
+        labelBoxBorderColor: "#2d3a4f",
+        edgeLabelBackground: "#7b869c"
+      },
+      themeCSS: ".cluster rect { fill: #7b869c !important; stroke: #2d3a4f !important; } .node rect[fill='#d8e5ff'], .node rect[fill='#D8E5FF'] { fill: #7b869c !important; }"
+    });
+  </script>
+</body>
+</html>

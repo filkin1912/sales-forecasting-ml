@@ -1,5 +1,7 @@
-torch
-pandas
+torch>=2.0
 fastapi
 uvicorn
+pandas
 matplotlib
+python-multipart
+jinja2

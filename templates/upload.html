@@ -1,61 +1,314 @@
-<!--<!DOCTYPE html>-->
-<!--<html lang="en">-->
-<!--<head>-->
-<!--    <meta charset="UTF-8">-->
-<!--    <title>Sales Forecasting - Upload CSV</title>-->
-<!--</head>-->
-<!--<body>-->
-<!--    <h2>Upload CSV for Prediction</h2>-->
-
-<!--    <form action="/upload-csv" method="post" enctype="multipart/form-data">-->
-<!--        <input type="file" name="file" accept=".csv" required>-->
-<!--        <br><br>-->
-<!--        <button type="submit">Upload & Predict</button>-->
-<!--    </form>-->
-
-<!--    {% if predictions %}-->
-<!--        <h3>Predictions:</h3>-->
-<!--        <ul>-->
-<!--            {% for p in predictions %}-->
-<!--                <li>{{ p }}</li>-->
-<!--            {% endfor %}-->
-<!--        </ul>-->
-<!--    {% endif %}-->
-<!--</body>-->
-<!--</html>-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Sales Forecasting - Upload CSV</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LSTM Close Price Forecast</title>
+    <style>
+        :root {
+            --bg: #0f1419;
+            --surface: #1a2332;
+            --surface-2: #243044;
+            --border: #2d3a4f;
+            --text: #e7ecf3;
+            --muted: #8b9cb3;
+            --accent: #ee4c2c;
+            --accent-soft: rgba(238, 76, 44, 0.15);
+            --success: #22c55e;
+            --success-soft: rgba(34, 197, 94, 0.12);
+            --radius: 12px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+
+        .page {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 2.5rem 1.25rem 3rem;
+        }
+
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            margin: 0 0 0.5rem;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .lead {
+            margin: 0;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            margin-bottom: 1.25rem;
+            box-shadow: var(--shadow);
+        }
+
+        .upload-card form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .file-input {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: var(--surface-2);
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+        }
+
+        .file-input input[type="file"] {
+            flex: 1;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        button[type="submit"] {
+            align-self: flex-start;
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: filter 0.15s, transform 0.1s;
+        }
+
+        button[type="submit"]:hover {
+            filter: brightness(1.08);
+        }
+
+        button[type="submit"]:active {
+            transform: scale(0.98);
+        }
+
+        details {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--muted);
+            user-select: none;
+        }
+
+        details[open] summary {
+            margin-bottom: 0.75rem;
+            color: var(--text);
+        }
+
+        details p, details ul {
+            margin: 0.5rem 0 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        details ul {
+            padding-left: 1.25rem;
+        }
+
+        code {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.85em;
+            background: var(--surface-2);
+            padding: 0.1em 0.35em;
+            border-radius: 4px;
+        }
+
+        .result-card {
+            border-color: var(--success);
+            background: linear-gradient(180deg, var(--success-soft), var(--surface));
+        }
+
+        .result-card h2 {
+            margin: 0 0 1rem;
+            font-size: 1.1rem;
+        }
+
+        .prediction-hero {
+            text-align: center;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            background: var(--surface-2);
+            border-radius: 8px;
+        }
+
+        .prediction-hero .label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+
+        .prediction-hero .value {
+            margin: 0.25rem 0 0;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--success);
+        }
+
+        .prediction-hero .date {
+            margin-top: 0.25rem;
+            font-size: 0.9rem;
+            color: var(--muted);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 0.6rem 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            width: 42%;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        tr:last-child th, tr:last-child td {
+            border-bottom: none;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .meta-item {
+            padding: 0.75rem;
+            background: var(--surface-2);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .meta-item .num {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .meta-item .lbl {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+    </style>
 </head>
 <body>
+    <div class="page">
+        <header>
+            <h1>LSTM Close Price Forecast</h1>
+            <p class="lead">
+                Upload a daily market CSV (<code>data_120_days.csv</code> format).
+                The model trains on your history and predicts the <strong>next day's close</strong>
+                from the last 10 days.
+            </p>
+        </header>
 
-    <h2>Upload CSV for Prediction</h2>
+        <div class="card upload-card">
+            <form action="/generate-forecast" method="post" enctype="multipart/form-data">
+                <div class="file-input">
+                    <input type="file" name="file" accept=".csv" required>
+                </div>
+                <button type="submit">Train &amp; predict</button>
+            </form>
+        </div>
 
-    <form action="/upload-csv" method="post" enctype="multipart/form-data">
-        <input type="file" name="file" accept=".csv" required>
-        <br><br>
-        <button type="submit">Upload & Predict</button>
-    </form>
+        <details>
+            <summary>CSV format &amp; pipeline</summary>
+            <p>
+                One row per day, sorted by <code>date</code>. Minimum 11 rows
+                (10-day window + target). Tutorial sample: 120 days → day 121 forecast.
+            </p>
+            <ul>
+                <li><strong>OHLCV:</strong> open, high, low, close, volume</li>
+                <li><strong>Technical:</strong> rsi, macd, custom_signal</li>
+                <li><strong>Sentiment:</strong> news_sent, news_count, social_sent, social_vol</li>
+                <li><strong>Macro:</strong> inflation, interest, gdp</li>
+            </ul>
+            <p>
+                Pipeline: min-max normalize → 10-day sliding windows → LSTM (32 hidden, 200 epochs) → denormalize close.
+                Same logic as <code>Pytorch_Sales/pythonTEST.py</code>.
+            </p>
+        </details>
 
-    {% if predictions %}
-        <h3>Predicted Next‑Day Sales (units)</h3>
+        {% if result %}
+        <div class="card result-card">
+            <h2>Prediction</h2>
 
-        <table border="1" cellpadding="6" cellspacing="0">
-            <tr>
-                <th>Row</th>
-                <th>Forecasted Sales</th>
-            </tr>
+            <div class="prediction-hero">
+                <div class="label">Predicted close</div>
+                <div class="value">{{ result.predicted_close }}</div>
+                <div class="date">{{ result.predicted_date }}</div>
+            </div>
 
-            {% for p in predictions %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ p }}</td>
-            </tr>
-            {% endfor %}
-        </table>
-    {% endif %}
+            <table>
+                <tr>
+                    <th>Last date in CSV</th>
+                    <td>{{ result.last_date }}</td>
+                </tr>
+                <tr>
+                    <th>Last close (actual)</th>
+                    <td>{{ result.last_close }}</td>
+                </tr>
+            </table>
 
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <span class="num">{{ result.history_rows }}</span>
+                    <span class="lbl">history rows</span>
+                </div>
+                <div class="meta-item">
+                    <span class="num">{{ result.training_sequences }}</span>
+                    <span class="lbl">sequences</span>
+                </div>
+                <div class="meta-item">
+                    <span class="num">{{ result.epochs }}</span>
+                    <span class="lbl">epochs</span>
+                </div>
+                <div class="meta-item">
+                    <span class="num">{{ result.final_loss }}</span>
+                    <span class="lbl">MSE loss</span>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
 </body>
 </html>

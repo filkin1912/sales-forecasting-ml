@@ -1,137 +1,109 @@
-# Sales Forecasting ML System
+# LSTM Close Price Forecast
 
-An end‑to‑end machine learning system for predicting sales using PyTorch.  
-The project includes data preprocessing, feature normalization, neural network training, prediction scripts, and a FastAPI service for deployment.
+PyTorch LSTM that predicts the **next day's close price** from daily market features.  
+Includes a tutorial script, a reusable module, and a small FastAPI web UI for CSV upload.
 
-This repository demonstrates a clean, production‑style project structure suitable for learning, prototyping, or extending into a real forecasting solution.
+## What it does
+
+1. Load a daily CSV (`date` + 15 numeric features per row)
+2. Min-max normalize features to 0–1
+3. Build **10-day sliding windows** (10 days in → next day's `close` as target)
+4. Train a small **LSTM** (hidden size 32, Adam, MSE, 200 epochs)
+5. Predict the close for the day **after** your last CSV row
+
+Sample data: `data_120_days.csv` (120 days) → forecast for day 121.
 
 ## Features
 
-- Neural network model built with PyTorch
-- Feature normalization (mean/std)
-- Training pipeline (src/train.py)
-- Prediction script (src/predict.py)
-- FastAPI endpoint for real‑time predictions
-- Clean and modular project structure
-- Easy to extend with more features or better models
+| Area | Details |
+|------|---------|
+| Model | `PriceLSTM` — LSTM(15→32) + linear head |
+| Features | OHLCV, RSI/MACD, news/social sentiment, macro |
+| Tutorial | `Pytorch_Sales/pythonTEST.py` — step-by-step script |
+| Web UI | Upload CSV → train → see predicted close |
+| Docs | `Pytorch_Sales/pythonTest.html` — visual workflow guide |
 
-## Project Structure
+## Project structure
 
 ```text
-sales_forecasting_ml/
-│
+PyTorch_sales_forecasting/
 ├── api/
-│   └── api.py               # FastAPI service
-│
-├── data/
-│   └── sales.csv            # Training data
-│
-├── models/
-│   ├── model.py             # Neural network definition
-│   ├── mean_std.pth         # Saved normalization stats
-│   └── sales_model.pth      # Trained model weights
-│
+│   └── api.py                 # FastAPI upload UI
 ├── src/
-│   ├── train.py             # Training script
-│   ├── predict.py           # Prediction script
-│   └── utils.py             # Normalization helpers
-│
+│   └── lstm_price.py          # LSTM pipeline (used by API)
+├── templates/
+│   └── upload.html            # Web page
+├── Pytorch_Sales/
+│   ├── pythonTEST.py          # Tutorial / reference script
+│   └── pythonTest.html        # Workflow documentation
+├── data_120_days.csv          # Sample dataset (120 days)
 ├── requirements.txt
 └── README.md
 ```
 
 ## Installation
 
-Clone the repository:
-
 ```bash
-git clone https://github.com/filkin1912/sales-forecasting-ml.git
+git clone git@github.com:filkin1912/sales-forecasting-ml.git
 cd sales-forecasting-ml
-```
 
-Create a virtual environment (optional but recommended):
-
-```bash
 python -m venv .venv
-```
 
-Activate it:
-
-**Linux/Mac:**
-```bash
-source .venv/bin/activate
-```
-
-**Windows:**
-```bash
+# Windows
 .venv\Scripts\activate
-```
 
-Install dependencies:
+# Linux / Mac
+source .venv/bin/activate
 
-```bash
 pip install -r requirements.txt
 ```
 
-## Training the Model
+**Requirements:** Python 3.10+, PyTorch, pandas, FastAPI, uvicorn.
 
-Make sure your dataset is inside `data/sales.csv`.
+## Run the tutorial script
 
-Run training:
-
-```bash
-python -m src.train
-```
-
-This will:
-- load the CSV  
-- normalize the features  
-- train the neural network  
-- save the model to `models/sales_model.pth`  
-- save normalization stats to `models/mean_std.pth`  
-
-## Making Predictions
-
-Run a prediction:
+From `Pytorch_Sales/` (or point `data_120_days.csv` at the repo root):
 
 ```bash
-python -m src.predict
+cd Pytorch_Sales
+python pythonTEST.py
 ```
 
-Example output:
+Prints tensor shapes during training and ends with:
 
 ```text
-Predicted sales: 334.49
+Predicted close price for day 121: ...
 ```
 
-You can modify the input values inside `src/predict.py`.
-
-## Running the API
-
-Start the FastAPI server:
+## Web UI
 
 ```bash
-uvicorn api.api:app --reload
+uvicorn api.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open the interactive API docs:
+Open **http://127.0.0.1:8000/** → upload `data_120_days.csv` → click **Train & predict**.
 
+> **Note:** The first upload loads PyTorch and trains 200 epochs — it can take several minutes on a cold start. The home page loads immediately.
+
+## CSV columns
+
+`date` plus 15 features:
+
+- **OHLCV** — open, high, low, close, volume
+- **Technical** — rsi, macd, custom_signal
+- **Sentiment** — news_sent, news_count, social_sent, social_vol
+- **Macro** — inflation, interest, gdp
+
+Minimum **11 rows** (10-day window + 1 target day).
+
+## Docker (optional)
+
+```bash
+docker build -t lstm-forecast .
+docker run -p 8000:8000 lstm-forecast
 ```
-http://localhost:8000/docs
-```
 
-Example request:
+## Learn more
 
-```
-POST /predict?visitors=40&temperature=20&weekday=3
-```
-
-## Future Improvements
-
-- Add more features (weather, holidays, promotions)
-- Add train/validation split
-- Add early stopping
-- Use LSTM/GRU for time‑series forecasting
-- Deploy with Docker
-- Build a simple web UI
-- Add logging and monitoring
+- **`Pytorch_Sales/pythonTest.html`** — open in a browser for a full pipeline walkthrough
+- **`architecture.html`** — broader project architecture notes

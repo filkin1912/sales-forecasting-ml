@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# IDE
+.idea/
+
+# Generated outputs
+X_norm_datafile.csv
+Pytorch_Sales/X_norm_datafile.csv
+
+# Local / non-project assets
+ggg/
+delta_lasers_animation/
+Kubernetes.html
+Pytorch.html
+architecture.html
